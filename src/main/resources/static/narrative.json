@@ -283,7 +283,7 @@
           "id": "puzzle_dossie",
           "type": "puzzle",
           "image": "img/office.svg",
-          "text": "Estás à porta do gabinete. Sabes que, se entrares e disseres apenas «andam a arreliar o Pedro», a conversa acaba em cinco minutos e nada muda.\n\nTiras do bolso o que foste juntando nestes dias. Nem tudo o que sabes serve para alguma coisa. Uma queixa sustenta-se em factos concretos: o que aconteceu, quando, e quem pode confirmar. Impressões e boatos, por mais verdadeiros que pareçam, não protegem ninguém.\n\nEscolhe o que levas contigo.",
+          "text": "Estás à porta do gabinete. Sabes que, se entrares e disseres apenas «andam a arreliar o Pedro», a conversa acaba em cinco minutos e nada muda.\n\nTiras do bolso o que foste juntando nestes dias. Nem tudo o que sabes serve para alguma coisa. Uma queixa sustenta-se em factos concretos: o que aconteceu, quando, e quem pode confirmar. Impressões e boatos, por mais verdadeiros que pareçam, não protegem ninguém.\n\nEncostada à parede do corredor está a Rita. Ela também estava lá, naquela manhã.\n\nEscolhe o que levas contigo.",
           "submitLabel": "Entrar no gabinete",
           "universalEvidence": [
             {
@@ -314,7 +314,79 @@
               "value": "CONTINUE",
               "next": "chapter3_start"
             }
-          ]
+          ],
+          "companion": {
+            "name": "Rita",
+            "intro": "A Rita esteve presente no corredor e parece querer dizer alguma coisa. Como vais falar com ela?",
+            "evidence": {
+              "id": "ev_rita",
+              "text": "O testemunho escrito da Rita, com a data, a descrição do que viu no corredor e a assinatura dela.",
+              "valid": true
+            },
+            "thresholds": {
+              "willing": 2,
+              "hesitant": 1
+            },
+            "approaches": [
+              {
+                "id": "PRESSURE",
+                "label": "Pressioná-la: «Preciso que me dês essa folha agora.»"
+              },
+              {
+                "id": "REASSURE",
+                "label": "Reconhecer o receio: «Percebo que tenhas medo. Não tens de decidir já.»"
+              },
+              {
+                "id": "TOGETHER",
+                "label": "Propor apoio mútuo: «Entramos juntos e eu fico contigo.»"
+              }
+            ],
+            "responses": {
+              "WILLING": {
+                "PRESSURE": {
+                  "outcome": "OPEN",
+                  "text": "A Rita aperta o caderno contra o peito.\n\n«Eu quero ajudar, mas não tens de falar comigo dessa maneira.»\n\nPercebes que transformar o medo dela numa obrigação não é apoio. Ainda podes tentar outra abordagem."
+                },
+                "REASSURE": {
+                  "outcome": "GAVE",
+                  "text": "A Rita respira fundo.\n\n«Obrigada por perceberes. Também vi o que aconteceu e escrevi tudo no próprio dia.»\n\nEla entrega-te uma folha com a data, a descrição e a assinatura. «Podes levá-la. Eu confirmo o que vi.»"
+                },
+                "TOGETHER": {
+                  "outcome": "GAVE",
+                  "text": "A Rita olha para a porta do gabinete e depois para ti.\n\n«Está bem. Se entrarmos juntos, eu consigo.»\n\nEla abre o caderno e entrega-te o relato assinado. Agora nenhum dos dois precisa de enfrentar a situação sozinho."
+                }
+              },
+              "HESITANT": {
+                "PRESSURE": {
+                  "outcome": "REFUSED",
+                  "text": "A Rita recua.\n\n«Não. Já tenho medo de me tornar o próximo alvo. Pressionares-me só piora isso.»\n\nEla guarda o caderno e afasta-se."
+                },
+                "REASSURE": {
+                  "outcome": "OPEN",
+                  "text": "«Obrigada por perceberes.»\n\nA Rita continua insegura. Reconhecer o medo dela ajudou, mas ela ainda não quer enfrentar a situação sozinha. Talvez possas propor uma forma concreta de apoio."
+                },
+                "TOGETHER": {
+                  "outcome": "GAVE",
+                  "text": "«Vais mesmo entrar comigo?»\n\nConfirmas que sim. A Rita abre o caderno e entrega-te uma folha.\n\n«Escrevi tudo no próprio dia. Vamos juntos, então.»"
+                }
+              },
+              "REFUSES": {
+                "PRESSURE": {
+                  "outcome": "REFUSED",
+                  "text": "«Não tens o direito de me obrigar.»\n\nA Rita fecha o caderno. «Tu também estavas lá e escolheste não fazer nada. Pressionares-me agora não muda isso.»"
+                },
+                "REASSURE": {
+                  "outcome": "REFUSED",
+                  "text": "A Rita agradece, mas desvia o olhar.\n\n«Também estive lá e também não fiz nada. Ainda não estou preparada para ser a única a dar a cara.»"
+                },
+                "TOGETHER": {
+                  "outcome": "REFUSED",
+                  "text": "A Rita hesita, mas guarda o caderno.\n\n«Gostava que tivéssemos feito isso antes. Agora ainda não consigo confiar que não vou ficar sozinha lá dentro.»"
+                }
+              },
+              "already": "A Rita já te disse o que tinha para dizer."
+            }
+          }
         }
       ]
     },
