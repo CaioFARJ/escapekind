@@ -38,6 +38,8 @@ let _state = {
   finalReached: 'IN_PROGRESS',
   evidence: [],            // fragmentos de prova recolhidos ate agora
   evidenceQuality: null,   // FORTE | FRACA | NENHUMA, apos o enigma
+  companionState: 'IDLE',  // IDLE | OPEN | GAVE | REFUSED
+  interventions: 0,        // numero de capitulos em que o jogador nao ignorou
 };
 
 // ─── Persistência local ──────────────────────────────────────────────────────
@@ -62,6 +64,8 @@ function saveLocalProgress() {
       totalScore: _state.totalScore,
       evidence: _state.evidence,
       evidenceQuality: _state.evidenceQuality,
+      companionState: _state.companionState,
+      interventions: _state.interventions,
       savedAt: new Date().toISOString(),
     }));
   } catch (e) {
@@ -128,6 +132,8 @@ async function startSession(nickname = null) {
   _state.finalReached = 'IN_PROGRESS';
   _state.evidence = [];
   _state.evidenceQuality = null;
+  _state.companionState = 'IDLE';
+  _state.interventions = 0;
   saveLocalProgress();
 }
 
@@ -175,6 +181,8 @@ async function resumeSession() {
   _state.currentScene = scene;
   _state.evidence = Array.isArray(saved.evidence) ? saved.evidence : [];
   _state.evidenceQuality = saved.evidenceQuality || null;
+  _state.companionState = saved.companionState || 'IDLE';
+  _state.interventions = saved.interventions || 0;
   return scene;
 }
 
@@ -198,6 +206,13 @@ async function registerEvent(nodeId, choiceMade, eventType = 'NARRATIVE_CHOICE')
   const data = await resp.json();
   _state.totalScore = data.totalScore;
   _state.finalReached = data.finalReached;
+
+  // Conta os capitulos em que o jogador nao se manteve passivo. Serve a
+  // disposicao da acompanhante, que responde a presenca e nao a intensidade.
+  if (['DEFEND', 'SUPPORT', 'REPORT'].includes(choiceMade)) {
+    _state.interventions += 1;
+  }
+
   saveLocalProgress();
   return data;
 }
@@ -275,6 +290,81 @@ function collectEvidence(scene) {
     }
   }
 }
+
+// ─── Personagem acompanhante ─────────────────────────────────────────────────
+
+/**
+ * Determina a disposicao da acompanhante em funcao da pontuacao acumulada.
+ *
+ * A colaboracao nao e um recurso garantido. Depende do que o jogador fez nos
+ * capitulos anteriores, traduzindo a reciprocidade que a literatura descreve
+ * entre espetadores: quem se manteve passivo dificilmente obtem apoio de
+ * outro espetador que enfrenta o mesmo receio de represalia.
+ *
+ * O criterio e o numero de capitulos em que o jogador interveio, e nao a
+ * pontuacao acumulada. A distincao importa: reportar duas vezes vale poucos
+ * pontos mas corresponde a ter agido nas duas situacoes, e e a presenca que
+ * gera reciprocidade, nao a intensidade da intervencao.
+ *
+ *   WILLING  : esta predisposta a colaborar
+ *   HESITANT : precisa de apoio concreto para colaborar
+ *   REFUSES  : nao confia o suficiente para colaborar
+ */
+function companionDisposition(scene) {
+  const limiares = (scene.companion && scene.companion.thresholds) || {};
+  const n = _state.interventions;
+  if (n >= (limiares.willing != null ? limiares.willing : 2)) return 'WILLING';
+  if (n >= (limiares.hesitant != null ? limiares.hesitant : 1)) return 'HESITANT';
+  return 'REFUSES';
+}
+
+/**
+ * Processa um pedido de ajuda a acompanhante.
+ *
+ * Devolve o texto a apresentar e indica se o fragmento foi entregue. A
+ * interacao e registada como evento, sem atribuicao de pontos: tal como o
+ * enigma, condiciona o desfecho narrativo e nao a Pontuacao de Apoio Seguro.
+ */
+async function askCompanion(scene, approach) {
+  const c = scene.companion;
+  if (!c) return null;
+
+  if (_state.companionState === 'GAVE' || _state.companionState === 'REFUSED') {
+    return { texto: c.responses.already, entregou: false, terminado: true };
+  }
+
+  const abordagem = String(approach || '').toUpperCase();
+  const permitidas = Array.isArray(c.approaches) ? c.approaches.map(a => a.id) : [];
+  if (!permitidas.includes(abordagem)) {
+    throw new Error('Abordagem inválida para falar com a Rita.');
+  }
+
+  const disposicao = companionDisposition(scene);
+  const resposta = c.responses[disposicao] && c.responses[disposicao][abordagem];
+  if (!resposta) throw new Error('Resposta da Rita não configurada.');
+
+  _state.companionState = resposta.outcome;
+  const entregou = resposta.outcome === 'GAVE';
+  const terminado = entregou || resposta.outcome === 'REFUSED';
+
+  if (entregou && !_state.evidence.some(e => e.id === c.evidence.id)) {
+    _state.evidence.push({ ...c.evidence });
+  }
+  saveLocalProgress();
+
+  try {
+    await registerEvent(scene.id,
+                        `COMPANION_${disposicao}_${abordagem}_${_state.companionState}`,
+                        'COMPANION_REQUEST');
+  } catch (e) {
+    /* interacao nao pontua: uma falha de registo nao bloqueia o jogo */
+  }
+
+  return { texto: resposta.text, entregou, terminado };
+}
+
+function getCompanionState() { return _state.companionState; }
+function getInterventions()  { return _state.interventions; }
 
 /**
  * Devolve os fragmentos a apresentar no enigma: os recolhidos ao longo do
@@ -365,6 +455,10 @@ window.EscapeEngine = {
   getFirstScene,
   getScene,
   setCurrentScene,
+  askCompanion,
+  companionDisposition,
+  getCompanionState,
+  getInterventions,
   getPuzzleOptions,
   evaluatePuzzle,
   submitPuzzle,

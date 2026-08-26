@@ -214,6 +214,78 @@ function renderPuzzle(scene) {
   const options = EscapeEngine.getPuzzleOptions(scene);
   ui.choicesContainer.innerHTML = '';
 
+  // ─── Painel da acompanhante ───────────────────────────────────────────────
+  // Um dos fragmentos validos nao esta na posse do jogador. Obte-lo exige
+  // pedir a outra pessoa que presenciou os factos, o que introduz no enigma
+  // uma dependencia de terceiros.
+  let painelRita = null;
+  if (scene.companion) {
+    painelRita = document.createElement('div');
+    painelRita.className = 'companion';
+
+    const nome = document.createElement('p');
+    nome.className = 'companion-name';
+    nome.textContent = scene.companion.name;
+
+    const intro = document.createElement('p');
+    intro.className = 'companion-text';
+    intro.textContent = scene.companion.intro;
+
+    const grupoAbordagens = document.createElement('div');
+    grupoAbordagens.className = 'companion-approaches';
+    grupoAbordagens.setAttribute('role', 'group');
+    grupoAbordagens.setAttribute('aria-label', 'Como falar com a Rita');
+
+    const estadoGuardado = EscapeEngine.getCompanionState();
+    if (estadoGuardado === 'GAVE' || estadoGuardado === 'REFUSED') {
+      intro.textContent = scene.companion.responses.already;
+      intro.classList.add('companion-text--resposta');
+      painelRita.classList.add(estadoGuardado === 'GAVE'
+        ? 'companion--deu'
+        : 'companion--recusou');
+    } else {
+      scene.companion.approaches.forEach(abordagem => {
+        const botao = document.createElement('button');
+        botao.className = 'btn-secondary companion-approach';
+        botao.textContent = abordagem.label;
+
+        botao.addEventListener('click', async () => {
+          grupoAbordagens.querySelectorAll('button').forEach(b => { b.disabled = true; });
+          try {
+            const r = await EscapeEngine.askCompanion(scene, abordagem.id);
+            intro.textContent = r.texto;
+            intro.classList.add('companion-text--resposta');
+
+            if (r.entregou) {
+              painelRita.classList.add('companion--deu');
+              grupoAbordagens.remove();
+              acrescentarFragmento(scene.companion.evidence);
+            } else if (r.terminado) {
+              painelRita.classList.add('companion--recusou');
+              grupoAbordagens.remove();
+            } else {
+              botao.dataset.used = 'true';
+              botao.classList.add('companion-approach--used');
+              grupoAbordagens.querySelectorAll('button').forEach(b => {
+                b.disabled = b.dataset.used === 'true';
+              });
+            }
+          } catch (err) {
+            grupoAbordagens.querySelectorAll('button').forEach(b => {
+              b.disabled = b.dataset.used === 'true';
+            });
+          }
+        });
+
+        grupoAbordagens.appendChild(botao);
+      });
+    }
+
+    painelRita.append(nome, intro);
+    if (grupoAbordagens.childElementCount > 0) painelRita.appendChild(grupoAbordagens);
+  }
+
+
   const lista = document.createElement('div');
   lista.className = 'evidence-list';
   lista.setAttribute('role', 'group');
@@ -236,6 +308,31 @@ function renderPuzzle(scene) {
     linha.append(cx, txt);
     lista.appendChild(linha);
   });
+
+  /**
+   * Acrescenta um fragmento a lista ja renderizada, destacando-o para que o
+   * jogador perceba que a lista mudou depois de falar com a acompanhante.
+   */
+  function acrescentarFragmento(frag) {
+    if (options.some(o => o.id === frag.id)) return;
+    options.push(frag);
+
+    const linha = document.createElement('label');
+    linha.className = 'evidence-item evidence-item--novo';
+
+    const cx = document.createElement('input');
+    cx.type = 'checkbox';
+    cx.className = 'evidence-check';
+    cx.value = frag.id;
+
+    const txt = document.createElement('span');
+    txt.className = 'evidence-text';
+    txt.textContent = frag.text;
+
+    linha.append(cx, txt);
+    lista.appendChild(linha);
+    atualizaBotao();
+  }
 
   const btn = document.createElement('button');
   btn.className = 'btn-primary btn-evidence-submit';
@@ -268,6 +365,7 @@ function renderPuzzle(scene) {
     }
   });
 
+  if (painelRita) ui.choicesContainer.appendChild(painelRita);
   ui.choicesContainer.append(lista, nota, btn);
   atualizaBotao();
   updateScoreBar(EscapeEngine.getTotalScore());
