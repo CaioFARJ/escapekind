@@ -16,6 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.text.Normalizer;
 import java.time.LocalDateTime;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -39,6 +40,9 @@ public class GameSessionService {
 
     /** Tamanho maximo de pagina do historico. */
     private static final int MAX_PAGE_SIZE = 100;
+
+    /** Sessao sem conclusao deixa de ser considerada ativa apos este periodo. */
+    static final Duration IN_PROGRESS_TIMEOUT = Duration.ofMinutes(30);
 
     /**
      * Caracteres permitidos no pseudonimo: letras, digitos, espaco,
@@ -270,7 +274,7 @@ public class GameSessionService {
                         s.getEndedAt(),
                         s.getDurationSeconds(),
                         s.getSafeSupportScore(),
-                        s.getFinalReached(),
+                        displayStatus(s, LocalDateTime.now()),
                         eventCounts.getOrDefault(s.getId(), 0L)
                 ))
                 .collect(Collectors.toList());
@@ -288,17 +292,33 @@ public class GameSessionService {
 
     public AdminStatsDTO getStats() {
         long total = sessionRepository.count();
-        long completed = sessionRepository.findAll().stream()
+        List<GameSession> sessions = sessionRepository.findAll();
+        long completed = sessions.stream()
                 .filter(s -> !"IN_PROGRESS".equals(s.getFinalReached()))
                 .count();
         Double avg = sessionRepository.averageSafeSupportScore();
 
-        List<Object[]> rawCounts = sessionRepository.countByFinalReached();
         Map<String, Long> distribution = new HashMap<>();
-        for (Object[] row : rawCounts) {
-            distribution.put((String) row[0], (Long) row[1]);
+        LocalDateTime now = LocalDateTime.now();
+        for (GameSession session : sessions) {
+            distribution.merge(displayStatus(session, now), 1L, Long::sum);
         }
 
         return new AdminStatsDTO(total, completed, avg != null ? avg : 0.0, distribution);
+    }
+
+    /**
+     * Classificacao apresentada no painel. O estado persistido continua
+     * IN_PROGRESS para permitir que uma partida ainda aberta seja concluida.
+     */
+    String displayStatus(GameSession session, LocalDateTime now) {
+        if (!"IN_PROGRESS".equals(session.getFinalReached())) {
+            return session.getFinalReached();
+        }
+        if (session.getStartedAt() != null
+                && session.getStartedAt().isBefore(now.minus(IN_PROGRESS_TIMEOUT))) {
+            return "ABANDONED";
+        }
+        return "IN_PROGRESS";
     }
 }

@@ -13,6 +13,8 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.Optional;
 import java.util.UUID;
+import java.time.LocalDateTime;
+import java.lang.reflect.Field;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -109,5 +111,39 @@ class GameSessionServiceTest {
         assertThatThrownBy(() -> sessionService.getSessionById(sessionId))
                 .isInstanceOf(RuntimeException.class)
                 .hasMessageContaining("não encontrada");
+    }
+
+    @Test
+    @DisplayName("Sessão recente sem conclusão permanece em curso")
+    void displayStatus_recentSessionIsInProgress() throws Exception {
+        LocalDateTime now = LocalDateTime.of(2026, 8, 27, 12, 0);
+        setStartedAt(session, now.minusMinutes(10));
+
+        assertThat(sessionService.displayStatus(session, now)).isEqualTo("IN_PROGRESS");
+    }
+
+    @Test
+    @DisplayName("Sessão sem conclusão há mais de 30 minutos é abandonada")
+    void displayStatus_staleSessionIsAbandoned() throws Exception {
+        LocalDateTime now = LocalDateTime.of(2026, 8, 27, 12, 0);
+        setStartedAt(session, now.minusMinutes(31));
+
+        assertThat(sessionService.displayStatus(session, now)).isEqualTo("ABANDONED");
+    }
+
+    @Test
+    @DisplayName("Sessão concluída preserva o desfecho")
+    void displayStatus_completedSessionKeepsFinal() throws Exception {
+        LocalDateTime now = LocalDateTime.of(2026, 8, 27, 12, 0);
+        setStartedAt(session, now.minusHours(2));
+        session.setFinalReached("POSITIVE");
+
+        assertThat(sessionService.displayStatus(session, now)).isEqualTo("POSITIVE");
+    }
+
+    private void setStartedAt(GameSession target, LocalDateTime value) throws Exception {
+        Field field = GameSession.class.getDeclaredField("startedAt");
+        field.setAccessible(true);
+        field.set(target, value);
     }
 }

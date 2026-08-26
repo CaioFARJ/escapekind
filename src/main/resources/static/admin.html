@@ -86,6 +86,7 @@
     .dist-bar-fill.neutral  { background-color: #ffb300; }
     .dist-bar-fill.negative { background-color: #e94560; }
     .dist-bar-fill.in_progress { background-color: #533483; }
+    .dist-bar-fill.abandoned { background-color: #777; }
     .dist-count {
       font-size: 0.85rem;
       color: var(--color-text-muted);
@@ -200,6 +201,7 @@
     .badge.neutral     { background-color: #ffb300; color: #1a1a2e; }
     .badge.negative    { background-color: #e94560; }
     .badge.in_progress { background-color: #533483; }
+    .badge.abandoned   { background-color: #777; }
     .history-empty {
       color: var(--color-text-muted);
       font-size: 0.85rem;
@@ -351,6 +353,7 @@
         { key: 'NEUTRAL',     label: 'Neutro',      cls: 'neutral' },
         { key: 'NEGATIVE',    label: 'Negativo',    cls: 'negative' },
         { key: 'IN_PROGRESS', label: 'Em curso',    cls: 'in_progress' },
+        { key: 'ABANDONED',   label: 'Abandonada',  cls: 'abandoned' },
       ];
 
       const container = document.getElementById('dist-container');
@@ -433,6 +436,7 @@
       NEUTRAL: 'Neutro',
       NEGATIVE: 'Negativo',
       IN_PROGRESS: 'Em curso',
+      ABANDONED: 'Abandonada',
     };
 
     /** Cria uma célula usando textContent, evitando injeção de marcação. */
