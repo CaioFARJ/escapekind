@@ -467,7 +467,7 @@ function renderEndScreen(score, finalReached) {
 const EVIDENCE_NOTE = {
   FORTE: 'Reuniste provas concretas e soubeste distingui-las de impressões. É assim que uma denúncia se sustenta.',
   FRACA: 'Tinhas mais material do que soubeste usar. Distinguir factos de impressões é o que dá força a uma queixa.',
-  NENHUMA: 'Ficaste sem nada que pudesses mostrar. Guardar registos concretos — datas, capturas, nomes — é o que permite proteger alguém.',
+  NENHUMA: 'Ficaste sem nada que pudesses mostrar. Guardar registos concretos, como datas, capturas e nomes, é o que permite proteger alguém.',
 };
 
 /**
