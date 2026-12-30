@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="pt">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>EscapeKind – Painel de Administração</title>
+  <title>EscapeKind – Admin dashboard</title>
   <link rel="stylesheet" href="/css/style.css" />
   <style>
     .admin-container {
@@ -148,7 +148,7 @@
     }
     .refresh-btn:hover { border-color: var(--color-accent); color: var(--color-text); }
 
-    /* ─── Histórico de sessões ─────────────────────────── */
+    /* ─── Session history ─────────────────────────── */
     .history-wrap {
       background-color: var(--color-surface);
       border: 1px solid var(--color-border);
@@ -233,72 +233,72 @@
 </head>
 <body>
 
-  <!-- Overlay de login -->
+  <!-- Sign in -->
   <div id="login-overlay" class="login-overlay">
     <div class="login-box">
-      <h2>Painel Admin</h2>
-      <input id="input-user" class="login-field" type="text" placeholder="Utilizador" autocomplete="username" />
+      <h2>Admin sign-in</h2>
+      <input id="input-user" class="login-field" type="text" placeholder="Username" autocomplete="username" />
       <input id="input-pass" class="login-field" type="password" placeholder="Password" autocomplete="current-password" />
       <p id="login-error" class="login-error"></p>
-      <button class="btn-primary" onclick="doLogin()" style="width:100%">Entrar</button>
-      <a href="/" class="back-link">← Voltar ao jogo</a>
+      <button class="btn-primary" onclick="doLogin()" style="width:100%">Sign in</button>
+      <a href="/" class="back-link">← Back to the game</a>
     </div>
   </div>
 
-  <!-- Painel principal -->
+  <!-- Dashboard -->
   <div class="admin-container" id="admin-panel" style="display:none">
-    <h1 class="admin-title">EscapeKind – Painel de Administração</h1>
-    <p class="admin-subtitle" id="admin-subtitle">A carregar estatísticas…</p>
+    <h1 class="admin-title">EscapeKind – Admin dashboard</h1>
+    <p class="admin-subtitle" id="admin-subtitle">Loading session data…</p>
 
-    <button class="refresh-btn" onclick="refreshAll()">↻ Atualizar</button>
+    <button class="refresh-btn" onclick="refreshAll()">↻ Refresh</button>
 
     <div class="stats-grid">
       <div class="stat-card">
         <span class="stat-value" id="stat-total">–</span>
-        <span class="stat-label">Sessões totais</span>
+        <span class="stat-label">Total sessions</span>
       </div>
       <div class="stat-card">
         <span class="stat-value" id="stat-completed">–</span>
-        <span class="stat-label">Sessões concluídas</span>
+        <span class="stat-label">Completed sessions</span>
       </div>
       <div class="stat-card">
         <span class="stat-value" id="stat-avg">–</span>
-        <span class="stat-label">Pontuação média</span>
+        <span class="stat-label">Average score</span>
       </div>
     </div>
 
     <div class="dist-bar-wrap">
-      <h3>Distribuição de desfechos</h3>
+      <h3>Outcomes</h3>
       <div id="dist-container"></div>
     </div>
 
-    <!-- Histórico paginado de sessões individuais -->
+    <!-- Paginated session history -->
     <div class="history-wrap">
-      <h3>Histórico de sessões</h3>
+      <h3>Session history</h3>
       <table class="history-table">
         <thead>
           <tr>
-            <th>Pseudónimo</th>
-            <th>Início</th>
-            <th>Duração</th>
-            <th>Pontuação</th>
-            <th>Escolhas</th>
-            <th>Desfecho</th>
+            <th>Nickname</th>
+            <th>Started</th>
+            <th>Duration</th>
+            <th>Score</th>
+            <th>Choices</th>
+            <th>Outcome</th>
           </tr>
         </thead>
         <tbody id="history-body"></tbody>
       </table>
       <p id="history-empty" class="history-empty" style="display:none">
-        Ainda não há sessões registadas.
+        No sessions yet.
       </p>
       <div class="pager">
-        <button id="btn-prev" onclick="changePage(-1)">← Anterior</button>
+        <button id="btn-prev" onclick="changePage(-1)">← Previous</button>
         <span id="pager-info" class="pager-info"></span>
-        <button id="btn-next" onclick="changePage(1)">Seguinte →</button>
+        <button id="btn-next" onclick="changePage(1)">Next →</button>
       </div>
     </div>
 
-    <a href="/" class="back-link">← Voltar ao jogo</a>
+    <a href="/" class="back-link">← Back to the game</a>
   </div>
 
   <script>
@@ -308,17 +308,18 @@
       const user = document.getElementById('input-user').value.trim();
       const pass = document.getElementById('input-pass').value;
       if (!user || !pass) {
-        document.getElementById('login-error').textContent = 'Preenche os dois campos.';
+        document.getElementById('login-error').textContent = 'Enter a username and password.';
         return;
       }
-      _credentials = btoa(`${user}:${pass}`);
+      _credentials = btoa(String.fromCharCode(...new TextEncoder().encode(`${user}:${pass}`)));
+      document.getElementById('input-pass').value = '';
       const ok = await loadStats();
       if (ok) {
         document.getElementById('login-overlay').style.display = 'none';
         document.getElementById('admin-panel').style.display = 'block';
         loadHistory();
       } else {
-        document.getElementById('login-error').textContent = 'Credenciais incorretas.';
+        document.getElementById('login-error').textContent = 'Unable to sign in. Check your credentials and try again.';
         _credentials = null;
       }
     }
@@ -344,16 +345,16 @@
         data.averageScore != null ? data.averageScore.toFixed(1) : '–';
 
       document.getElementById('admin-subtitle').textContent =
-        `Dados atualizados em ${new Date().toLocaleTimeString('pt-PT')}`;
+        `Last updated at ${new Date().toLocaleTimeString('en-GB')}`;
 
       const dist = data.finalDistribution || {};
       const total = data.totalSessions || 1;
       const order = [
-        { key: 'POSITIVE',    label: 'Positivo',    cls: 'positive' },
-        { key: 'NEUTRAL',     label: 'Neutro',      cls: 'neutral' },
-        { key: 'NEGATIVE',    label: 'Negativo',    cls: 'negative' },
-        { key: 'IN_PROGRESS', label: 'Em curso',    cls: 'in_progress' },
-        { key: 'ABANDONED',   label: 'Abandonada',  cls: 'abandoned' },
+        { key: 'POSITIVE',    label: 'Positive',    cls: 'positive' },
+        { key: 'NEUTRAL',     label: 'Neutral',      cls: 'neutral' },
+        { key: 'NEGATIVE',    label: 'Negative',    cls: 'negative' },
+        { key: 'IN_PROGRESS', label: 'In progress',    cls: 'in_progress' },
+        { key: 'ABANDONED',   label: 'Abandoned',  cls: 'abandoned' },
       ];
 
       const container = document.getElementById('dist-container');
@@ -372,17 +373,13 @@
       }
     }
 
-    // ─── Histórico de sessões ──────────────────────────────────────────────
+    // ─── Session history ──────────────────────────────────────────────
 
     const PAGE_SIZE = 20;
     let _page = 0;
     let _totalPages = 0;
 
-    /**
-     * Carrega uma página do histórico e desenha a tabela.
-     * O endpoint GET /api/admin/sessions exige autenticação ADMIN, ao
-     * contrário dos endpoints de jogo, que são públicos.
-     */
+    // Session history requires the administrator role.
     async function loadHistory() {
       try {
         const resp = await fetch(`/api/admin/sessions?page=${_page}&size=${PAGE_SIZE}`, {
@@ -407,7 +404,7 @@
 
       for (const s of data.sessions) {
         const tr = document.createElement('tr');
-        tr.appendChild(cell(s.nickname, 'nick'));
+        tr.appendChild(cell(s.nickname === 'Anónimo' ? 'Anonymous' : s.nickname, 'nick'));
         tr.appendChild(cell(formatDate(s.startedAt)));
         tr.appendChild(cell(formatDuration(s.durationSeconds), 'num'));
         tr.appendChild(cell(s.safeSupportScore != null ? s.safeSupportScore : '—', 'num'));
@@ -425,21 +422,21 @@
 
       document.getElementById('pager-info').textContent =
         data.totalElements
-          ? `Página ${data.page + 1} de ${data.totalPages} · ${data.totalElements} sessões`
+          ? `Page ${data.page + 1} of ${data.totalPages} · ${data.totalElements} sessions`
           : '';
       document.getElementById('btn-prev').disabled = data.page <= 0;
       document.getElementById('btn-next').disabled = data.page >= data.totalPages - 1;
     }
 
     const LABELS = {
-      POSITIVE: 'Positivo',
-      NEUTRAL: 'Neutro',
-      NEGATIVE: 'Negativo',
-      IN_PROGRESS: 'Em curso',
-      ABANDONED: 'Abandonada',
+      POSITIVE: 'Positive',
+      NEUTRAL: 'Neutral',
+      NEGATIVE: 'Negative',
+      IN_PROGRESS: 'In progress',
+      ABANDONED: 'Abandoned',
     };
 
-    /** Cria uma célula usando textContent, evitando injeção de marcação. */
+    /** Use plain text for untrusted player names. */
     function cell(value, cls) {
       const td = document.createElement('td');
       if (cls) td.className = cls;
@@ -449,7 +446,7 @@
 
     function formatDate(iso) {
       if (!iso) return '—';
-      return new Date(iso).toLocaleString('pt-PT', {
+      return new Date(iso).toLocaleString('en-GB', {
         day: '2-digit', month: '2-digit', year: '2-digit',
         hour: '2-digit', minute: '2-digit'
       });
@@ -474,7 +471,7 @@
       loadHistory();
     }
 
-    // Enter no campo de password faz login
+    // Press Enter to sign in
     document.addEventListener('DOMContentLoaded', () => {
       document.getElementById('input-pass').addEventListener('keydown', e => {
         if (e.key === 'Enter') doLogin();

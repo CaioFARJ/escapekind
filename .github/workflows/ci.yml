@@ -1,0 +1,45 @@
+name: EscapeKind tests
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  puzzle:
+    name: Narrative engine
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Run puzzle and recovery tests
+        run: node --test src/test/js/puzzle.test.js
+
+  backend:
+    name: Spring Boot and H2
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+      - name: Run Java tests with the in-memory database
+        run: mvn --batch-mode --no-transfer-progress -Dspring.profiles.active=test -DfailIfNoTests=true test
+      - name: Check the downloadable demo against the source
+        run: |
+          python3 tools/bundle.py
+          git diff --exit-code -- docs/EscapeKind.zip

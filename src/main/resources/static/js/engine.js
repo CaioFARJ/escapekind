@@ -21,8 +21,12 @@
  * opcional, sem qualquer conta ou credencial associada.
  */
 
+// Both English pages translate the same narrative. Only the offline demo
+// replaces API calls. Each server-backed language keeps its own save.
+const english = window.EscapeEnglish;
+const demoAdapter = window.document?.documentElement.dataset.backend === 'spring' ? null : english;
 const API_BASE = '/api';
-const STORAGE_KEY = 'escapekind.session';
+const STORAGE_KEY = english ? 'escapekind.session.en' : 'escapekind.session';
 
 /**
  * Estado interno do motor.
@@ -55,6 +59,7 @@ let _state = {
  * ignoradas: a persistência é uma comodidade, não um requisito do jogo.
  */
 function saveLocalProgress() {
+  if (demoAdapter) return;
   if (!_state.sessionId) return;
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify({
@@ -74,6 +79,7 @@ function saveLocalProgress() {
 }
 
 function readLocalProgress() {
+  if (demoAdapter) return null;
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     return raw ? JSON.parse(raw) : null;
@@ -83,6 +89,7 @@ function readLocalProgress() {
 }
 
 function clearLocalProgress() {
+  if (demoAdapter) return;
   try {
     localStorage.removeItem(STORAGE_KEY);
   } catch (e) {
@@ -99,6 +106,7 @@ async function loadNarrative() {
   const resp = await fetch('/narrative.json');
   if (!resp.ok) throw new Error('Não foi possível carregar a narrativa.');
   _state.narrative = await resp.json();
+  if (english) english.translate(_state.narrative);
 
   _state.sceneIndex = {};
   for (const chapter of _state.narrative.chapters) {
@@ -118,16 +126,22 @@ async function loadNarrative() {
  *        que é o que passamos a mostrar na interface.
  */
 async function startSession(nickname = null) {
-  const resp = await fetch(`${API_BASE}/sessions`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ nickname: nickname || null }),
-  });
-  if (!resp.ok) throw new Error(`Erro ao criar sessão: ${resp.status}`);
+  let data;
+  if (demoAdapter) {
+    data = { sessionId: 'demo', nickname: null };
+  } else {
+    const resp = await fetch(`${API_BASE}/sessions`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ nickname: nickname || null }),
+    });
+    if (!resp.ok) throw new Error(`Erro ao criar sessão: ${resp.status}`);
 
-  const data = await resp.json();
+    data = await resp.json();
+  }
   _state.sessionId = data.sessionId;
   _state.nickname = data.nickname;
+  _state.currentScene = null;
   _state.totalScore = 0;
   _state.finalReached = 'IN_PROGRESS';
   _state.evidence = [];
@@ -192,18 +206,23 @@ async function resumeSession() {
  */
 async function registerEvent(nodeId, choiceMade, eventType = 'NARRATIVE_CHOICE') {
   if (!_state.sessionId) return;
-  const resp = await fetch(`${API_BASE}/events`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      sessionId: _state.sessionId,
-      nodeId,
-      choiceMade,
-      eventType,
-    }),
-  });
-  if (!resp.ok) throw new Error(`Erro ao registar evento: ${resp.status}`);
-  const data = await resp.json();
+  let data;
+  if (demoAdapter) {
+    data = { totalScore: _state.totalScore + demoAdapter.points(choiceMade), finalReached: 'IN_PROGRESS' };
+  } else {
+    const resp = await fetch(`${API_BASE}/events`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        sessionId: _state.sessionId,
+        nodeId,
+        choiceMade,
+        eventType,
+      }),
+    });
+    if (!resp.ok) throw new Error(`Erro ao registar evento: ${resp.status}`);
+    data = await resp.json();
+  }
   _state.totalScore = data.totalScore;
   _state.finalReached = data.finalReached;
 
@@ -223,6 +242,10 @@ async function registerEvent(nodeId, choiceMade, eventType = 'NARRATIVE_CHOICE')
  */
 async function finishSession() {
   if (!_state.sessionId) return null;
+  if (demoAdapter) {
+    _state.finalReached = demoAdapter.ending(_state.totalScore);
+    return { finalScore: _state.totalScore, finalReached: _state.finalReached };
+  }
   const resp = await fetch(`${API_BASE}/sessions/${_state.sessionId}/finish`, {
     method: 'POST',
   });
@@ -241,6 +264,7 @@ async function finishSession() {
  * @param {number} limit número de entradas pretendido (por omissão, 10)
  */
 async function fetchRanking(limit = 10) {
+  if (demoAdapter) return [];
   const resp = await fetch(`${API_BASE}/ranking?limit=${limit}`);
   if (!resp.ok) throw new Error(`Erro ao obter ranking: ${resp.status}`);
   return await resp.json();

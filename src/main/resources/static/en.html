@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en" data-backend="spring">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>EscapeKind · A bystander’s choices</title>
+  <link rel="stylesheet" href="css/demo.css">
+  <script defer src="js/english.js"></script>
+  <script defer src="js/engine.js"></script>
+  <script defer src="js/demo.js"></script>
+</head>
+<body>
+  <header>
+    <div class="brand"><svg aria-hidden="true" width="30" height="32" viewBox="0 0 30 32" fill="none">
+      <path d="M2 29V4h17v25zM22 29h6" stroke="currentColor" stroke-width="2"/>
+      <path d="M6 6l10 3v17L6 28z" fill="currentColor"/>
+      <circle cx="13" cy="17" r="1.3" fill="#142032"/>
+    </svg>EscapeKind</div>
+    <nav aria-label="Reading options">
+      <button id="text-size" aria-pressed="false" title="Larger text">Aa<span> Larger text</span></button>
+      <button id="quiet" aria-pressed="false">Text only</button>
+      <a href="index.html" lang="pt">Português</a>
+      <a href="en.html">Home</a>
+    </nav>
+  </header>
+  <main>
+    <div class="track">
+      <div class="tag" id="stage">Loading story</div>
+      <div class="meter" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+    </div>
+    <div class="layout">
+      <section aria-labelledby="heading">
+        <h1 id="heading" tabindex="-1">A bystander’s choices</h1>
+        <figure><img id="art" alt=""></figure>
+        <p id="story">Follow Pedro’s story at school and online.</p>
+      </section>
+      <section id="actions" aria-label="Your choices"></section>
+    </div>
+    <noscript>Enable JavaScript to play this story.</noscript>
+  </main>
+  <footer>
+    <span>Server game · <a href="demo.html">Try the local demo</a></span>
+    <span id="score" role="status"></span>
+  </footer>
+</body>
+</html>

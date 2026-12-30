@@ -31,3 +31,15 @@ build/
 
 ### VS Code ###
 .vscode/
+
+# Local configuration, secrets and diagnostic output
+.env
+.env.*
+*.log
+*.pem
+*.p12
+*.jks
+application-local.properties
+application-local.yml
+*.sql
+*.dump
